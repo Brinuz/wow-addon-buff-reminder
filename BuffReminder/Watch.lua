@@ -51,12 +51,28 @@ local function IsKnown(buff, castID)
 	return castID ~= nil
 end
 
--- In combat the game hides most auras from lookups by name: they come back
--- nil even when on. What the game still allows: asking whether an aura seen
--- before combat (by its instance ID) is still there, and knowing a buff was
--- just cast. [buff] = {name, instanceID or expires}; expires nil = until
--- combat ends.
+-- In combat (and boss encounters, see AurasHidden) the game hides most auras
+-- from lookups by name: they come back nil even when on. What the game still
+-- allows: asking whether an aura seen before (by its instance ID) is still
+-- there, and knowing a buff was just cast. [buff] = {name, instanceID or
+-- expires}; expires nil = until auras show again.
 local seen = {}
+
+-- Besides combat, the game hides auras for a whole boss encounter (also
+-- while the player is out of combat in it), a keystone run or a PvP match.
+local RESTRICTIONS = Enum.AddOnRestrictionType and {
+	Enum.AddOnRestrictionType.Encounter, Enum.AddOnRestrictionType.ChallengeMode,
+	Enum.AddOnRestrictionType.PvPMatch, Enum.AddOnRestrictionType.Map,
+} or {}
+
+local function AurasHidden()
+	if ns.inCombat then return true end
+	if not (C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive) then return false end
+	for _, restriction in ipairs(RESTRICTIONS) do
+		if C_RestrictedActions.IsAddOnRestrictionActive(restriction) then return true end
+	end
+	return false
+end
 
 -- Whether the aura with this instance ID is still on; nil when the game
 -- won't say. In boss fights an aura can be secret even by instance ID, and
@@ -90,7 +106,7 @@ local function FindAura(buff)
 			return name
 		end
 	end
-	if not ns.inCombat then
+	if not AurasHidden() then
 		seen[buff] = nil
 		return false
 	end
@@ -274,7 +290,7 @@ local function Queue() ns:QueueCheck() end
 ns:On("UNIT_AURA", Queue, "player")
 ns:On("UNIT_INVENTORY_CHANGED", Queue, "player")
 for _, event in ipairs({"PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "WEAPON_ENCHANT_CHANGED", "PLAYER_LEVEL_UP",
-	"MINIMAP_UPDATE_TRACKING", "BAG_UPDATE_DELAYED",
+	"MINIMAP_UPDATE_TRACKING", "BAG_UPDATE_DELAYED", "ADDON_RESTRICTION_STATE_CHANGED",
 	"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST"}) do
 	ns:On(event, Queue)
 end
@@ -348,8 +364,9 @@ end
 
 function ns:Debug()
 	ns:Print("debug")
-	print(("  class %s, level %d, suppressed %s, combat %s, preview %s"):format(playerClass, UnitLevel("player"),
-		tostring(IsSuppressed() and true or false), tostring(InCombatLockdown()), tostring(ns.preview or false)))
+	print(("  class %s, level %d, suppressed %s, combat %s, auras hidden %s, preview %s"):format(playerClass,
+		UnitLevel("player"), tostring(IsSuppressed() and true or false), tostring(InCombatLockdown()),
+		tostring(AurasHidden()), tostring(ns.preview or false)))
 	print("  last cast hidden by the game:", tostring(ns.lastCastSecret))
 	for _, buff in ipairs(ns:PlayerBuffs()) do
 		local castID = CastSpell(buff)
