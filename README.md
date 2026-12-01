@@ -15,6 +15,15 @@ Warns you on **World of Warcraft: Forever** when your class buffs are missing or
 - Herbalism and mining: warns when Find Herbs / Find Minerals tracking is off
 - Only buffs you know are watched; nothing warns while dead or on a flight path
 - Per buff, per class: warn out of combat, in combat, always, or never (Options > AddOns > Buff Reminder)
+- Party frames: icons beside each raid-style party frame for the buffs you can give that member and it lacks; click one to cast it on them. Faded while out of range; out of combat only (in combat the game hides other players' buffs)
+- Paladins choose the blessing each class gets on the party frames: Might for warriors, rogues and hunters, Wisdom for the rest, by default
+
+| Class | On party frames |
+| --- | --- |
+| Paladin | The blessing chosen for the member's class |
+| Priest | Power Word: Fortitude, Divine Spirit (mana users), Shadow Protection (off by default) |
+| Druid | Mark of the Wild, Thorns (off by default) |
+| Mage | Arcane Intellect (mana users) |
 
 | Class | Buffs |
 | --- | --- |

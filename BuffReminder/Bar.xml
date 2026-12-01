@@ -1,9 +1,9 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\..\Blizzard_SharedXML\UI.xsd">
 
-	<!-- A missing buff: click to cast it. Action bar button art, as in
-	     ActionButtonTemplate (slot background, masked icon, frame, mouseover). -->
-	<Button name="BuffReminderButtonTemplate" inherits="SecureActionButtonTemplate" mixin="BuffReminderButtonMixin" virtual="true">
+	<!-- Action bar button art, as in ActionButtonTemplate (slot background,
+	     masked icon, frame, mouseover). -->
+	<Button name="BuffReminderButtonArtTemplate" virtual="true">
 		<Size x="45" y="45"/>
 		<Layers>
 			<Layer level="BACKGROUND">
@@ -37,12 +37,27 @@
 				<Anchor point="TOPLEFT"/>
 			</Anchors>
 		</HighlightTexture>
+	</Button>
+
+	<!-- A missing buff in the row: click to cast it. -->
+	<Button name="BuffReminderButtonTemplate" inherits="SecureActionButtonTemplate, BuffReminderButtonArtTemplate" mixin="BuffReminderButtonMixin" virtual="true">
 		<Scripts>
 			<OnLoad method="OnLoad"/>
 			<OnEnter method="OnEnter"/>
 			<OnLeave function="GameTooltip_Hide"/>
 			<OnDragStart method="OnDragStart"/>
 			<OnDragStop method="OnDragStop"/>
+		</Scripts>
+	</Button>
+
+	<!-- A buff a party member lacks, beside their frame: click to cast it on
+	     them (Party.lua). -->
+	<Button name="BuffReminderPartyButtonTemplate" inherits="SecureActionButtonTemplate, BuffReminderButtonArtTemplate" mixin="BuffReminderPartyButtonMixin" virtual="true">
+		<Scripts>
+			<OnLoad method="OnLoad"/>
+			<OnEnter method="OnEnter"/>
+			<OnLeave function="GameTooltip_Hide"/>
+			<PostClick method="PostClick"/>
 		</Scripts>
 	</Button>
 

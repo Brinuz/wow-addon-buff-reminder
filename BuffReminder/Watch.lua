@@ -22,6 +22,7 @@ local function IsSpellKnown(spellID)
 	end
 	return C_SpellBook.IsSpellKnown(spellID)
 end
+ns.IsSpellKnown = IsSpellKnown
 
 -- Rank 1 of the spell to cast: the one last cast for this buff (groups like
 -- armors and aspects), else the first one known.
@@ -73,6 +74,7 @@ local function AurasHidden()
 	end
 	return false
 end
+ns.AurasHidden = AurasHidden
 
 -- Whether the aura with this instance ID is still on; nil when the game
 -- won't say. In boss fights an aura can be secret even by instance ID, and
@@ -359,7 +361,11 @@ end)
 function ns:TogglePreview()
 	ns.preview = not ns.preview
 	ns:Print(ns.preview and L.PREVIEW_ON:format(ns.SLASH .. " preview") or L.PREVIEW_OFF)
+	if ns.preview and ns.db.party and not ns:PartyFramesShown() then
+		ns:Print(L.PREVIEW_PARTY)
+	end
 	ns:QueueCheck()
+	ns:QueuePartyUpdate()
 end
 
 function ns:Debug()
@@ -386,4 +392,5 @@ function ns:Debug()
 			end
 		end
 	end
+	ns:DebugParty()
 end

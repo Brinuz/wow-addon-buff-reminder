@@ -33,6 +33,13 @@ ns.L = {
 	MESSAGE_TOOLTIP = "Shows \"<buff> has expired\" in the middle of the screen, like a raid warning.",
 	BAR = "Show the missing buffs row",
 	BAR_TOOLTIP = "A row of the missing buffs, out of combat. Click one to cast it; shift-drag to move the row.",
+	PARTY = "Show missing buffs on party frames",
+	PARTY_TOOLTIP = "Icons beside each raid-style party frame for the buffs you can give that member and it lacks. Click one to cast it on them.\n\nOut of combat only: in combat and boss fights the game hides other players' buffs, so the icons stay as they were and fade once you cast one.",
+	PARTY_BUFFS = "On party frames",
+	PARTY_BUFF_TOOLTIP = "Show it beside party members who lack it.",
+	BLESSINGS = "Blessing per class",
+	BLESSING_CLASS_TOOLTIP = "The blessing party members of this class get on the party frames.",
+	CLICK_TO_CAST_ON = "Click to cast on %s.",
 	CLASS_BUFFS = "Buffs to watch",
 	PROFESSIONS = "Professions",
 	MODE_OFF = "Off",
@@ -40,7 +47,8 @@ ns.L = {
 	MODE_IN_COMBAT = "In combat",
 	MODE_ALWAYS = "Always",
 	MODE_TOOLTIP = "When to warn about it: out of combat, in combat, or both.",
-	PREVIEW_ON = "Preview on: every buff of your class shows in the row. Shift-drag it to place it, then run %s again.",
+	PREVIEW_ON = "Preview on: every buff of your class shows in the row, and on the party frames. Shift-drag the row to place it, then run %s again.",
+	PREVIEW_PARTY = "No party frames showing: open Edit Mode to see the party frame icons (it shows the party frames without a party).",
 	PREVIEW_OFF = "Preview off.",
 	RESET = "Row position reset.",
 	HELP = "%s options | preview | reset | debug",
@@ -50,6 +58,9 @@ local DEFAULTS = {
 	sound = true,
 	message = true,
 	bar = true,
+	party = true,
+	partyBuffs = {}, -- [CLASS][buffKey] = shown on the party frames
+	blessings = {},  -- [target CLASS] = blessing spellID (rank 1), 0 for none
 	modes = {},     -- [CLASS][buffKey] = ns.MODE
 	last = {},      -- [CLASS][buffKey] = spellID last cast for that buff
 }
@@ -92,9 +103,18 @@ ns:On("ADDON_LOADED", function(name)
 			db[k] = type(v) == "table" and CopyTable(v) or v
 		end
 	end
+	for class, spellID in pairs(ns.BLESSING_DEFAULTS) do
+		if db.blessings[class] == nil then db.blessings[class] = spellID end
+	end
 	for class, buffs in pairs(ns.BUFFS) do
 		db.modes[class] = db.modes[class] or {}
 		db.last[class] = db.last[class] or {}
+		db.partyBuffs[class] = db.partyBuffs[class] or {}
+		for _, buff in ipairs(buffs) do
+			if buff.party ~= nil and db.partyBuffs[class][buff.key] == nil then
+				db.partyBuffs[class][buff.key] = buff.party
+			end
+		end
 		-- 0.1.0 saved an on/off checkbox per buff.
 		local old = db.classes and db.classes[class] or {}
 		for _, buff in ipairs(buffs) do

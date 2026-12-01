@@ -15,7 +15,9 @@
 Core.lua
 Buffs.lua
 Watch.lua
-# Bar.lua defines the mixin Bar.xml's frames name, so it loads first.
+# Bar.lua and Party.lua define the mixins Bar.xml's frames name, so they
+# load first.
 Bar.lua
+Party.lua
 Bar.xml
 Settings.lua

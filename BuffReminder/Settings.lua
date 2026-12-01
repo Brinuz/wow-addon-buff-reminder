@@ -6,6 +6,7 @@ local L = ns.L
 
 local function Recheck()
 	ns:QueueCheck()
+	ns:QueuePartyUpdate()
 end
 
 local function BuffTooltip(buff)
@@ -21,6 +22,50 @@ local function ModeOptions()
 	container:Add(ns.MODE.IN_COMBAT, L.MODE_IN_COMBAT)
 	container:Add(ns.MODE.ALWAYS, L.MODE_ALWAYS)
 	return container:GetData()
+end
+
+-- Off, then each blessing.
+local function BlessingOptions(buff)
+	return function()
+		local container = Settings.CreateControlTextContainer()
+		container:Add(0, L.MODE_OFF)
+		for _, spellID in ipairs(buff.spells) do
+			container:Add(spellID, C_Spell.GetSpellName(spellID) or tostring(spellID))
+		end
+		return container:GetData()
+	end
+end
+
+-- The class page's party frame section: a checkbox per buff it can give,
+-- and for blessings the one each class gets.
+local function RegisterParty(category, layout, class, buffs)
+	local header = false
+	for _, buff in ipairs(buffs) do
+		if buff.party ~= nil then
+			if not header then
+				layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.PARTY_BUFFS))
+				header = true
+			end
+			local setting = Settings.RegisterAddOnSetting(category, "BUFFREMINDER_PARTY_" .. class .. "_" .. buff.key,
+				buff.key, ns.db.partyBuffs[class], Settings.VarType.Boolean, ns:BuffName(buff), buff.party)
+			setting:SetValueChangedCallback(Recheck)
+			Settings.CreateCheckbox(category, setting, L.PARTY_BUFF_TOOLTIP)
+			if buff.byClass then
+				layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.BLESSINGS))
+				for _, target in ipairs(CLASS_SORT_ORDER) do
+					local default = ns.BLESSING_DEFAULTS[target]
+					if default then
+						local color = C_ClassColor.GetClassColor(target)
+						local name = LOCALIZED_CLASS_NAMES_MALE[target] or target
+						local blessing = Settings.RegisterAddOnSetting(category, "BUFFREMINDER_BLESSING_" .. target, target,
+							ns.db.blessings, Settings.VarType.Number, color and color:WrapTextInColorCode(name) or name, default)
+						blessing:SetValueChangedCallback(Recheck)
+						Settings.CreateDropdown(category, blessing, BlessingOptions(buff), L.BLESSING_CLASS_TOOLTIP)
+					end
+				end
+			end
+		end
+	end
 end
 
 -- A sub-page for a class, or for the buffs every class has (owners
@@ -41,6 +86,7 @@ local function RegisterClass(parent, class, title)
 		setting:SetValueChangedCallback(Recheck)
 		Settings.CreateDropdown(category, setting, ModeOptions, BuffTooltip(buff) .. "\n\n" .. L.MODE_TOOLTIP)
 	end
+	RegisterParty(category, layout, class, buffs)
 end
 
 local function AddCheckbox(category, key, label, tooltip, default)
@@ -53,6 +99,7 @@ end
 local function Register()
 	local category = Settings.RegisterVerticalLayoutCategory(ns.TITLE)
 	AddCheckbox(category, "bar", L.BAR, L.BAR_TOOLTIP, true)
+	AddCheckbox(category, "party", L.PARTY, L.PARTY_TOOLTIP, true)
 	AddCheckbox(category, "message", L.MESSAGE, L.MESSAGE_TOOLTIP, true)
 	AddCheckbox(category, "sound", L.SOUND, L.SOUND_TOOLTIP, true)
 

@@ -18,6 +18,12 @@
 --   minLevel known from this level (for buffs with no spell to know)
 --   duration seconds, for a buff cast in combat before its aura was ever
 --            seen (in combat the game hides it); the seen one wins
+--   party    also shown on the party frames for members who lack it (Party.lua);
+--            true or false is whether it is by default
+--   manaOnly on the party frames, only for classes with mana
+--   byClass  on the party frames, which spell each class gets is chosen in
+--            the settings (ns.db.blessings); `also` holds each one's group
+--            version, in the same order
 local _, ns = ...
 
 ns.BUFFS = {
@@ -27,16 +33,16 @@ ns.BUFFS = {
 	PALADIN = {
 		-- Might, Wisdom, Kings, Salvation, Light, Sanctuary.
 		{key = "BLESSING", label = "BLESSING", spells = {19740, 19742, 20217, 1038, 19977, 20911},
-			also = {25782, 25894, 25898, 25895, 25890, 25899}},
+			also = {25782, 25894, 25898, 25895, 25890, 25899}, party = true, byClass = true},
 		-- Devotion, Retribution, Concentration, Sanctity, then the resistances.
 		{key = "AURA", label = "AURA", spells = {465, 7294, 19746, 20218, 19876, 19888, 19891}},
 		{key = "RIGHTEOUS_FURY", spells = {25780}, mode = ns.MODE.OFF},
 	},
 	PRIEST = {
-		{key = "FORTITUDE", spells = {1243}, also = {21562}},
+		{key = "FORTITUDE", spells = {1243}, also = {21562}, party = true},
 		{key = "INNER_FIRE", spells = {588}},
-		{key = "DIVINE_SPIRIT", spells = {14752}, also = {27681}},
-		{key = "SHADOW_PROTECTION", spells = {976}, also = {27683}, mode = ns.MODE.OFF},
+		{key = "DIVINE_SPIRIT", spells = {14752}, also = {27681}, party = true, manaOnly = true},
+		{key = "SHADOW_PROTECTION", spells = {976}, also = {27683}, mode = ns.MODE.OFF, party = false},
 		{key = "SHADOWFORM", spells = {15473}, mode = ns.MODE.OFF},
 	},
 	SHAMAN = {
@@ -46,8 +52,8 @@ ns.BUFFS = {
 			enchantType = Enum.ItemEnchantType.Imbue},
 	},
 	DRUID = {
-		{key = "MARK_OF_THE_WILD", spells = {1126}, also = {21849}},
-		{key = "THORNS", spells = {467}},
+		{key = "MARK_OF_THE_WILD", spells = {1126}, also = {21849}, party = true},
+		{key = "THORNS", spells = {467}, party = false},
 		{key = "OMEN_OF_CLARITY", spells = {16864}},
 	},
 	ROGUE = {
@@ -62,7 +68,7 @@ ns.BUFFS = {
 			}},
 	},
 	MAGE = {
-		{key = "ARCANE_INTELLECT", spells = {1459}, also = {23028}},
+		{key = "ARCANE_INTELLECT", spells = {1459}, also = {23028}, party = true, manaOnly = true},
 		-- Ice, Frost, Mage.
 		{key = "ARMOR", label = "ARMOR", spells = {7302, 168, 6117}},
 		{key = "DAMPEN_AMPLIFY", spells = {604, 1008}, mode = ns.MODE.OFF},
@@ -94,6 +100,14 @@ ns.BUFFS = {
 		{key = "ASPECT", label = "ASPECT", spells = {13165, 13163, 5118, 13159, 20043, 13161}},
 		{key = "TRUESHOT_AURA", spells = {19506}},
 	},
+}
+
+-- The blessing each class gets on the party frames until changed in the
+-- settings: Might for the physical fighters, Wisdom for the mana users.
+local MIGHT, WISDOM = 19740, 19742
+ns.BLESSING_DEFAULTS = {
+	WARRIOR = MIGHT, ROGUE = MIGHT, HUNTER = MIGHT,
+	PALADIN = WISDOM, PRIEST = WISDOM, SHAMAN = WISDOM, DRUID = WISDOM, MAGE = WISDOM, WARLOCK = WISDOM,
 }
 
 -- Each buff knows which list it's in (its settings and last cast are kept
