@@ -39,6 +39,7 @@ end
 
 function BuffReminderPartyButtonMixin:Init(buff, castID, unit)
 	self.buff, self.castID, self.unit = buff, castID, unit
+	self.cast = nil
 	self.Icon:SetTexture(C_Spell.GetSpellTexture(castID))
 	self:SetAttribute("type1", "spell")
 	self:SetAttribute("spell", C_Spell.GetSpellName(castID))
@@ -46,7 +47,9 @@ function BuffReminderPartyButtonMixin:Init(buff, castID, unit)
 end
 
 function BuffReminderPartyButtonMixin:OnEnter()
-	if self:GetAlpha() == 0 then return end
+	-- Its own flag: GetAlpha can be secret here, as Blizzard fades the
+	-- party frame by range with a secret alpha.
+	if self.cast then return end
 	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	GameTooltip:SetSpellByID(self.castID)
 	local name = UnitName(self.unit)
@@ -106,12 +109,24 @@ local function SpellFor(buff, unit)
 	end
 end
 
--- Whether any of these is on the unit; nil when the game won't say.
-local function HasAny(unit, names)
+-- The names of the unit's buffs, [name] = true; nil when the game hides
+-- them. Read from the full list: a lookup by name can come back empty
+-- while hidden, which would look like a missing buff.
+local function BuffNames(unit, into)
+	wipe(into)
+	local ok, auras = pcall(C_UnitAuras.GetUnitAuras, unit, "HELPFUL")
+	if not ok or type(auras) ~= "table" then return nil end
+	for _, aura in ipairs(auras) do
+		local name = aura.name
+		if IsSecret(name) then return nil end
+		if name then into[name] = true end
+	end
+	return into
+end
+
+local function HasAny(present, names)
 	for _, name in ipairs(names) do
-		local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, name, "HELPFUL")
-		if not ok or IsSecret(aura) then return nil end
-		if aura then return true end
+		if present[name] then return true end
 	end
 	return false
 end
@@ -122,13 +137,16 @@ local function CanBuff(unit)
 	return UnitExists(unit) and UnitIsConnected(unit) and not UnitIsDeadOrGhost(unit) and UnitIsVisible(unit)
 end
 
--- The buffs `unit` lacks, as {buff, castID} entries, into `into`.
+-- The buffs `unit` lacks, as {buff, castID} entries, into `into`; nil when
+-- the game hides its buffs.
+local present = {}
 local function Missing(unit, buffs, into)
 	wipe(into)
 	if not (unit and unit:match("^party%d$") and CanBuff(unit)) then return into end
+	if not BuffNames(unit, present) then return nil end
 	for _, buff in ipairs(buffs) do
 		local castID, names = SpellFor(buff, unit)
-		if castID and HasAny(unit, names) == false then
+		if castID and not HasAny(present, names) then
 			table.insert(into, {buff = buff, castID = castID})
 		end
 	end
@@ -238,9 +256,10 @@ local function Update()
 		end
 		return
 	end
-	if ns:AurasHidden() then return end
+	-- A member whose buffs the game hides keeps the icons it had.
 	for _, frame in ipairs(frames) do
-		Place(frame, frame.unit, Missing(frame.unit, buffs, missing))
+		local list = Missing(frame.unit, buffs, missing)
+		if list then Place(frame, frame.unit, list) end
 	end
 end
 
@@ -270,6 +289,7 @@ local function Confirm(spellID)
 	pending = nil
 	if not click or GetTime() - click.time > CAST_WINDOW then return end
 	if not IsSecret(spellID) and C_Spell.GetSpellName(spellID) ~= click.button:GetAttribute("spell") then return end
+	click.button.cast = true
 	click.button:SetAlpha(0)
 end
 
@@ -314,11 +334,12 @@ function ns:DebugParty()
 		local unit = frame.unit
 		if unit and unit:match("^party%d$") and UnitExists(unit) then
 			local names = {}
-			for _, entry in ipairs(Missing(unit, buffs, {})) do
+			for _, entry in ipairs(Missing(unit, buffs, {}) or {}) do
 				table.insert(names, C_Spell.GetSpellName(entry.castID) or entry.castID)
 			end
 			print(("  %s (%s): %s"):format(UnitName(unit) or unit, select(2, UnitClass(unit)) or "?",
-				CanBuff(unit) and (#names > 0 and table.concat(names, ", ") or "nothing missing") or "can't buff"))
+				not CanBuff(unit) and "can't buff" or not Missing(unit, buffs, {}) and "buffs hidden by the game"
+				or #names > 0 and table.concat(names, ", ") or "nothing missing"))
 		end
 	end
 end

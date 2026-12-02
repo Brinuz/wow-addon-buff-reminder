@@ -17,6 +17,7 @@ Warns you on **World of Warcraft: Forever** when your class buffs are missing or
 - Per buff, per class: warn out of combat, in combat, always, or never (Options > AddOns > Buff Reminder)
 - Party frames: icons beside each raid-style party frame for the buffs you can give that member and it lacks; click one to cast it on them. Faded while out of range; out of combat only (in combat the game hides other players' buffs)
 - Paladins choose the blessing each class gets on the party frames: Might for warriors, rogues and hunters, Wisdom for the rest, by default
+- `/brm preview` shows the party frame icons too (open Edit Mode to see the party frames without a party)
 
 | Class | On party frames |
 | --- | --- |

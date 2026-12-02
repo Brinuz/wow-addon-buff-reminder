@@ -374,6 +374,13 @@ function ns:Debug()
 		UnitLevel("player"), tostring(IsSuppressed() and true or false), tostring(InCombatLockdown()),
 		tostring(AurasHidden()), tostring(ns.preview or false)))
 	print("  last cast hidden by the game:", tostring(ns.lastCastSecret))
+	if C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive and Enum.AddOnRestrictionType then
+		local active = {}
+		for name, restriction in pairs(Enum.AddOnRestrictionType) do
+			if C_RestrictedActions.IsAddOnRestrictionActive(restriction) then table.insert(active, name) end
+		end
+		print("  restrictions active:", #active > 0 and table.concat(active, ", ") or "none")
+	end
 	for _, buff in ipairs(ns:PlayerBuffs()) do
 		local castID = CastSpell(buff)
 		local found = ns:FindBuff(buff)
