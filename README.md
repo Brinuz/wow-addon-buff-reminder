@@ -1,5 +1,7 @@
 # Buff Reminder
 
+> **Moved.** Buff Reminder is now the Buff Reminder module of [Brex UI](https://github.com/Brinuz/wow-addon-brex-ui), with `/bui buffs`. This repository is archived and no longer updated. Disable this addon once Brex UI is installed: running both warns twice and puts two sets of buttons up.
+
 Warns you on **World of Warcraft: Forever** when your class buffs are missing or expire, with a row of the missing ones to click and cast. Built entirely from Blizzard's own UI.
 
 <img src="docs/screenshot.png" alt="The Missing buffs row: three missing buffs, ready to click" width="430">
